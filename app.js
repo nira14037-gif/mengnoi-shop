@@ -52,7 +52,7 @@ if($('savePrintSettings'))$('savePrintSettings').onclick=savePrintSettings;
 function printShipping(i,mode){
  const x=db.ships[i]; if(!x)return;
  const c=customer(x.customerId),cfg=getPrintSettings(),width=Number(cfg.paperWidth||80),e=esc;
- const returnUrl=location.href.split('#')[0]+'#ship';
+ const returnUrl=new URL(location.pathname+location.search+'#ship',location.origin).href;
  // Open synchronously from the tap so Safari does not block the document window.
  const win=window.open('','_blank');
  if(!win){alert('Safari บล็อกหน้าต่างเอกสารค่ะ กรุณาอนุญาต Pop-up สำหรับเว็บไซต์นี้ แล้วลองอีกครั้ง');return;}
@@ -64,16 +64,16 @@ function printShipping(i,mode){
  }
  const css=`*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}body{width:${width-4}mm;margin:0 auto;font-family:Arial,Tahoma,'Leelawadee UI',sans-serif;font-size:${width===58?10:12}px;line-height:1.48;overflow-wrap:anywhere}.receipt{border:1px dashed #222;padding:3mm 2.5mm;text-align:left}.brand{text-align:center;font-size:1.35em;font-weight:900;margin:1mm 0}.sub{text-align:center;font-weight:700;border-bottom:1px dotted #222;padding-bottom:3mm;margin-bottom:3mm}.product{font-size:1.2em;font-weight:800;margin:2mm 0}.row,.grand{display:flex;justify-content:space-between;gap:4px;border-bottom:1px dotted #555;padding:2mm 0}.grand{align-items:center;font-size:1.15em;border-bottom:1px dashed #222;margin-bottom:3mm}.grand strong{font-size:1.55em}.bank{line-height:1.8;margin:2mm 0}.qrtitle{text-align:center;font-weight:800;margin-top:3mm}.qr{display:block;width:42mm;height:42mm;object-fit:contain;margin:1mm auto}.thanks{text-align:center;font-weight:800;margin:2mm 0}.label{border:1.5px dashed #222;padding:4mm 3mm;min-height:105mm;display:flex;flex-direction:column}.tag{font-size:1.15em;font-weight:900;margin-bottom:3mm}.sender,.receiver{padding:2mm 0;line-height:1.7}.sender b,.receivername{display:block;font-size:1.25em;margin:1mm 0}.split{border-top:2px dashed #9d2525;text-align:center;font-size:1.3em;font-weight:bold;margin:12mm 0 5mm;padding-top:1mm}.receiver{flex:1}.labelfoot{text-align:center;border-top:1px dotted #222;padding-top:2mm;font-weight:bold;margin-top:5mm}`;
  const title=mode==='label'?'ใบปะหน้าพัสดุ':'ใบส่งสินค้า';
- const toolbar=`<nav class="toolbar"><button type="button" id="saveImage">💾 บันทึกรูปภาพ</button><button type="button" id="printDoc">🖨️ พิมพ์เอกสาร</button><a id="backDoc" href="${e(returnUrl)}">↩ กลับหน้ารายการ</a></nav>`;
- const extra=`.toolbar{position:sticky;top:0;z-index:9;display:flex;gap:7px;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff0f3;border-bottom:1px solid #f0dce1;margin:0 0 8px}.toolbar button{border:0;border-radius:10px;padding:11px 13px;background:#d97996;color:#fff;font:700 14px Arial,Tahoma,sans-serif}.toolbar button:last-child{background:#fff;color:#8c5968;border:1px solid #e8cbd3}@media print{.toolbar{display:none!important}@page{margin:2mm}body{width:${width-4}mm!important;margin:0 auto!important}}`;
+ const toolbar=`<nav class="toolbar"><button type="button" id="saveImage">💾 บันทึกรูปภาพ</button><button type="button" id="printDoc">🖨️ พิมพ์เอกสาร</button><button type="button" id="backDoc" class="backButton">↩ กลับหน้ารายการ</button></nav>`;
+ const extra=`.toolbar{position:sticky;top:0;z-index:9;display:flex;gap:7px;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff0f3;border-bottom:1px solid #f0dce1;margin:0 0 8px}.toolbar button{border:0;border-radius:10px;padding:11px 13px;background:#d97996;color:#fff;font:700 14px Arial,Tahoma,sans-serif}.toolbar .backButton{background:#fff;color:#8c5968;border:1px solid #e8cbd3}@media print{.toolbar{display:none!important}@page{margin:2mm}body{width:${width-4}mm!important;margin:0 auto!important}}`;
  const order=String(x.order||'order').replace(/[^a-zA-Z0-9ก-๙_-]/g,'_');
- const svgText=(txt,xp,yp,size=28,weight='400',anchor='start')=>`<text x="${xp}" y="${yp}" font-family="Tahoma,Arial,sans-serif" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="#000">${String(txt??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</text>`;
+ const svgText=(txt,xp,yp,size=28,weight='400',anchor='start')=>{const raw=String(txt??'');const maxW=(width===58?460:620)-84;const estimated=Array.from(raw).length*size*0.92;const fitted=estimated>maxW?Math.max(13,size*maxW/estimated):size;return `<text x="${xp}" y="${yp}" font-family="Tahoma,Arial,sans-serif" font-size="${fitted.toFixed(1)}" font-weight="${weight}" text-anchor="${anchor}" fill="#000">${raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</text>`};
  function makeSvg(){
   const W=width===58?460:620, pad=24, lineH=42; let parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="1000" viewBox="0 0 ${W} 1000"><rect width="100%" height="100%" fill="#fff"/>`];
   const line=(y,color='#333',dash='3 5')=>parts.push(`<line x1="${pad}" y1="${y}" x2="${W-pad}" y2="${y}" stroke="${color}" stroke-width="2" stroke-dasharray="${dash}"/>`);
   let y=48;
   if(mode==='label'){
-   parts.push(`<rect x="12" y="12" width="${W-24}" height="950" fill="none" stroke="#222" stroke-width="3" stroke-dasharray="8 7"/>`);
+   // Border is added after measuring content so the saved image never clips it.
    parts.push(svgText(`ผู้ส่ง  ${cfg.senderPhone}`,pad+8,y,29,'700')); y+=62;
    parts.push(svgText(cfg.senderName,pad+8,y,27,'700')); y+=48;
    for(const ln of String(cfg.senderAddress).split(/\n/)){parts.push(svgText(ln,pad+8,y,24));y+=39;}
@@ -83,7 +83,7 @@ function printShipping(i,mode){
    for(const ln of String(c.address||'กรุณาเพิ่มที่อยู่ลูกค้า').split(/\n/)){parts.push(svgText(ln,pad+8,y,24));y+=39;}
    y=Math.max(y+65,850);line(y);y+=38;parts.push(svgText('ร้านเหม่งน้อย แฮนด์เมท',W/2,y,23,'700','middle'));y+=35;
   }else{
-   parts.push(`<rect x="12" y="12" width="${W-24}" height="${940}" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="5 5"/>`);
+   // Border is added after measuring content so the saved image never clips it.
    parts.push(svgText('♡ ร้านเหม่งน้อย แฮนด์เมท ♡',W/2,y,30,'700','middle'));y+=48;
    parts.push(svgText('ใบส่งสินค้า / ใบแจ้งยอดชำระ',W/2,y,23,'700','middle'));y+=25;line(y);y+=48;
    parts.push(svgText(x.item||'เห็ด 3ขนาด ไส้สี',pad+8,y,29,'700'));y+=55;
@@ -96,14 +96,21 @@ function printShipping(i,mode){
    parts.push(svgText('ขอบคุณที่อุดหนุนนะคะ ♡',W/2,y,22,'700','middle'));y+=40;
   }
   const height=Math.max(520,y+24);parts[0]=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}"><rect width="100%" height="100%" fill="#fff"/>`;
-  parts.push('</svg>');return parts.join('');
+  const border=mode==='label'?`<rect x="12" y="12" width="${W-24}" height="${height-24}" fill="none" stroke="#222" stroke-width="3" stroke-dasharray="8 7"/>`:`<rect x="12" y="12" width="${W-24}" height="${height-24}" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="5 5"/>`;
+  parts.splice(1,0,border);parts.push('</svg>');return parts.join('');
  }
  const script=`
  const back=document.getElementById('backDoc');
- back.addEventListener('click',function(){location.href=${JSON.stringify(returnUrl)}});
+ back.addEventListener('click',function(ev){
+   ev.preventDefault();
+   const target=${JSON.stringify(returnUrl)};
+   // Navigate this document tab back to the app. Do not depend on window.close/opener,
+   // which iOS Safari may block for script-opened tabs.
+   location.replace(target);
+ });
  document.getElementById('printDoc').addEventListener('click',function(){
    // Keep print() directly inside the real tap handler for iOS Safari.
-   try{window.focus();window.print()}catch(err){
+   try{window.print()}catch(err){
      document.getElementById('printHelp').hidden=false;
    }
  });
